@@ -241,6 +241,7 @@ static psx_client_t *psx_client = NULL;
 
 static psx_boost_frame_t boost_frame = {0};
 static bool boost_frame_applied = true;
+static bool boost_frame_available = false;
 static mtx_t boost_frame_mutex;
 static bool has_boost_frame_mutex = false;
 
@@ -383,6 +384,7 @@ static void on_boost_frame_received(psx_boost_frame_t *new_boost_frame) {
 
     boost_frame = *new_boost_frame;
     boost_frame_applied = false;
+    boost_frame_available = true;
 
     if (interpolation_time_source == INTERPOLATION_TIME_SOURCE_RTC) {
         average_psx_time_difference = isnan(avg_time_diff_millis) ? 0.0 : avg_time_diff_millis;
@@ -1174,7 +1176,7 @@ static float flight_loop_callback(float inElapsedSinceLastCall, float inElapsedT
     boost_frame_copy = boost_frame;
     boost_frame_applied = true;
 
-    if (interpolate && !has_debug_override) {
+    if (interpolate && !has_debug_override && boost_frame_available) {
         double now_millis_part = get_millis();
         if (!isnan(now_millis_part)) {
             // timestamp to query interpolator for must be in PSX time (hence using estimated timestamp correction)
@@ -1503,6 +1505,7 @@ PLUGIN_API int XPluginEnable() {
 
     // prevent dummy/outdated data being applied before we receive the first PSX frame
     boost_frame_applied = true;
+    boost_frame_available = false;
 
     if (mtx_init(&boost_frame_mutex, mtx_plain | mtx_recursive) != thrd_success) {
         MVLOG_ERROR("failed to initialize boost frame mutex; aborting startup");
