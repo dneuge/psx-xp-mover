@@ -578,7 +578,12 @@ static void unregister_dataref(XPLMDataRef *dataref) {
         return;
     }
 
-    XPLMUnregisterDataAccessor(*dataref);
+    XPLMDataRef actual_dataref = *dataref;
+    if (!actual_dataref) {
+        return;
+    }
+
+    XPLMUnregisterDataAccessor(actual_dataref);
     *dataref = NULL;
 }
 
